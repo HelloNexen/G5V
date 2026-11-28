@@ -678,6 +678,14 @@ export default {
           }
         ];
         serverRes = await this.UpdateMatchInfo(matchObject);
+        if (serverRes && serverRes.code === "SERVER_IN_USE") {
+          // Another admin took that server since the list was loaded: keep the match where it is.
+          this.response = this.$t("CreateMatch.ServerTaken");
+          this.serverChangeDialog = false;
+          this.isLoading = false;
+          this.responseSheet = true;
+          return;
+        }
         this.response =
           serverRes.response == null ? serverRes.message : serverRes.response;
         this.serverChangeDialog = false;

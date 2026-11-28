@@ -20,6 +20,10 @@
               item-value="id"
               :rules="[v => v != -1 || $t('misc.Required')]"
               :label="$t('CreateMatch.ServerLabel')"
+              :loading="serversLoading"
+              append-outer-icon="mdi-refresh"
+              @click:append-outer="RefreshServers"
+              @focus="RefreshServers"
               required
               ref="newServer"
             >
@@ -379,6 +383,7 @@ export default {
   data: () => ({
     step: 1,
     servers: [],
+    serversLoading: false,
     teams: [],
     seasons: [],
     selectedServer: -1,
@@ -518,12 +523,7 @@ export default {
     }
   },
   async created() {
-    this.servers = await this.GetAllAvailableServers();
-    if (typeof this.servers != "string") {
-      this.servers.sort((a, b) => {
-        return a.user_id - this.user.id || b.public_server - a.public_server;
-      });
-    }
+    await this.RefreshServers();
     if (this.IsAnyAdmin(this.user)) this.teams = await this.GetAllTeams();
     else {
       let tmpPublicTeams = await this.GetAllTeams();
@@ -541,6 +541,19 @@ export default {
     this.MapList = await this.GetUserEnabledMapList(this.user.id);
   },
   methods: {
+    async RefreshServers() {
+      this.serversLoading = true;
+      this.servers = await this.GetAllAvailableServers();
+      if (typeof this.servers != "string") {
+        this.servers.sort((a, b) => {
+          return a.user_id - this.user.id || b.public_server - a.public_server;
+        });
+        // The selected server may have been taken in the meantime.
+        if (!this.servers.some(s => s.id === this.selectedServer))
+          this.selectedServer = -1;
+      }
+      this.serversLoading = false;
+    },
     async ReloadServers() {
       this.servers = await this.GetAllAvailableServers();
       let arrIndex = this.servers
@@ -618,7 +631,13 @@ export default {
           let serverRes = await this.InsertMatch(matchInsertObj);
           if (serverRes.id != null)
             this.response = this.$t("CreateMatch.MessageRegisterSuccess");
-          else this.response = serverRes.message;
+          else if (serverRes.code === "SERVER_IN_USE") {
+            // Another admin took the server since the list was loaded: refresh it and go back to the server choice.
+            this.response = this.$t("CreateMatch.ServerTaken");
+            await this.RefreshServers();
+            this.selectedServer = -1;
+            this.step = 1;
+          } else this.response = serverRes.message;
           this.newMatchId = serverRes.id;
         } catch (error) {
           this.response = error.message;
