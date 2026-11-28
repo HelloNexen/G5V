@@ -180,6 +180,10 @@
             item-value="id"
             :label="$t('ToornamentBoard.Server')"
             :no-data-text="$t('ToornamentBoard.NoServer')"
+            :loading="serversLoading"
+            append-outer-icon="mdi-refresh"
+            @click:append-outer="refreshServers"
+            @focus="refreshServers"
           >
             <template v-slot:item="{ item }">
               {{ item.display_name }}
@@ -348,6 +352,7 @@ export default {
       createError: "",
       creating: false,
       servers: [],
+      serversLoading: false,
       selectedServer: null,
       vetoMode: "ingame",
       vetoFirst: "team1",
@@ -502,9 +507,21 @@ export default {
       if (res && res.id != null) {
         this.createDialog = false;
         this.$router.push({ name: "Match", params: { id: res.id } });
+      } else if (res && res.code === "SERVER_IN_USE") {
+        // Another admin took the server since the dialog was opened: refresh the list.
+        this.createError = this.$t("CreateMatch.ServerTaken");
+        await this.refreshServers();
       } else {
         this.createError = (res && res.message) || "Error";
       }
+    },
+    async refreshServers() {
+      this.serversLoading = true;
+      const servers = await this.GetAllAvailableServers();
+      this.servers = Array.isArray(servers) ? servers : [];
+      if (!this.servers.some(s => s.id === this.selectedServer))
+        this.selectedServer = this.servers.length === 1 ? this.servers[0].id : null;
+      this.serversLoading = false;
     }
   },
   computed: {
