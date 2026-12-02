@@ -701,6 +701,17 @@ export default {
       }
       return message;
     },
+    async InsertServerWithId(serverInfo) {
+      try {
+        const res = await this.axioCall.post(
+          `${process.env?.VUE_APP_G5V_API_URL || "/api"}/servers/`,
+          serverInfo
+        );
+        return { message: res.data.message, id: res.data.id };
+      } catch (error) {
+        return { message: error.response.data.message, id: null };
+      }
+    },
     async GetServerStatus(serverId) {
       let res;
       let message;
@@ -728,6 +739,41 @@ export default {
         message = error.response.data.message;
       }
       return message;
+    },
+    async GetServerPterodactyl(serverId) {
+      try {
+        const res = await this.axioCall.get(
+          `${process.env?.VUE_APP_G5V_API_URL ||
+            "/api"}/servers/${serverId}/pterodactyl`
+        );
+        return res.data;
+      } catch (error) {
+        return null;
+      }
+    },
+    async SaveServerPterodactyl(serverId, settings) {
+      try {
+        const res = await this.axioCall.put(
+          `${process.env?.VUE_APP_G5V_API_URL ||
+            "/api"}/servers/${serverId}/pterodactyl`,
+          settings
+        );
+        return { ok: true, ...res.data };
+      } catch (error) {
+        return { ok: false, message: error.response?.data?.message || String(error) };
+      }
+    },
+    async TestServerPterodactyl(serverId, settings) {
+      try {
+        const res = await this.axioCall.post(
+          `${process.env?.VUE_APP_G5V_API_URL ||
+            "/api"}/servers/${serverId}/pterodactyl/test`,
+          settings
+        );
+        return { ok: true, ...res.data };
+      } catch (error) {
+        return { ok: false, message: error.response?.data?.message || String(error) };
+      }
     },
     // END SERVER CALLS
     // BEGIN SEASON CALLS

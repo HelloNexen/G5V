@@ -2,6 +2,16 @@
   <v-container class="match" fluid>
     <v-row class="pb-5">
       <v-col cols="12" class="flex-grow-1">
+        <v-alert
+          v-if="$route.query.ptero == 1"
+          type="info"
+          icon="mdi-power"
+          dismissible
+          dense
+          class="mb-3"
+        >
+          {{ $t("Pterodactyl.Starting") }}
+        </v-alert>
         <v-card>
           <MatchInfo
             v-if="this.$route.params.id != null"

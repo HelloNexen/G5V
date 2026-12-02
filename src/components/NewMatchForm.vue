@@ -29,6 +29,9 @@
             >
               <template v-slot:item="{ item }">
                 {{ item.display_name }} {{ item.flag }}
+                <v-icon v-if="item.pterodactyl == 1" small class="ml-1" :title="$t('Pterodactyl.Chip')">
+                  mdi-power
+                </v-icon>
               </template>
             </v-select>
           </v-col>
@@ -409,6 +412,7 @@ export default {
     response: "",
     responseSheet: false,
     newMatchId: null,
+    newMatchPtero: false,
     isLoading: false,
     MapList: []
   }),
@@ -629,9 +633,11 @@ export default {
         ];
         try {
           let serverRes = await this.InsertMatch(matchInsertObj);
-          if (serverRes.id != null)
+          if (serverRes.id != null) {
             this.response = this.$t("CreateMatch.MessageRegisterSuccess");
-          else if (serverRes.code === "SERVER_IN_USE") {
+            if (serverRes.pterodactyl_starting)
+              this.response += " " + this.$t("Pterodactyl.Starting");
+          } else if (serverRes.code === "SERVER_IN_USE") {
             // Another admin took the server since the list was loaded: refresh it and go back to the server choice.
             this.response = this.$t("CreateMatch.ServerTaken");
             await this.RefreshServers();
@@ -639,6 +645,7 @@ export default {
             this.step = 1;
           } else this.response = serverRes.message;
           this.newMatchId = serverRes.id;
+          this.newMatchPtero = !!serverRes.pterodactyl_starting;
         } catch (error) {
           this.response = error.message;
           this.newMatchId = null;
@@ -653,7 +660,11 @@ export default {
       this.response = "";
       console.log(this.newMatchId);
       if (this.newMatchId != null)
-        this.$router.push({ name: `Match`, params: { id: this.newMatchId } });
+        this.$router.push({
+          name: `Match`,
+          params: { id: this.newMatchId },
+          query: this.newMatchPtero ? { ptero: 1 } : {}
+        });
     }
   }
 };

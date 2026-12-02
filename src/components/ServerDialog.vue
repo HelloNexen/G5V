@@ -106,6 +106,96 @@
                     />
                   </v-col>
                 </v-row>
+                <v-divider class="my-2" />
+                <v-row>
+                  <v-col cols="12">
+                    <v-switch
+                      v-model="ptero.enabled"
+                      :label="$t('Pterodactyl.Managed')"
+                      :hint="$t('Pterodactyl.Explain')"
+                      persistent-hint
+                      :loading="pteroLoading"
+                      :disabled="pteroLoading"
+                    />
+                  </v-col>
+                  <template v-if="ptero.enabled">
+                    <v-col cols="12" md="8">
+                      <v-text-field
+                        v-model.trim="ptero.panel_url"
+                        :label="$t('Pterodactyl.PanelUrl')"
+                        :placeholder="$t('Pterodactyl.PanelUrlHint')"
+                        :rules="[() => validPanelUrl() || $t('misc.Required')]"
+                      />
+                    </v-col>
+                    <v-col cols="12" md="4">
+                      <v-text-field
+                        v-model.trim="ptero.server_id"
+                        :label="$t('Pterodactyl.ServerId')"
+                        :hint="$t('Pterodactyl.ServerIdHint')"
+                        placeholder="8f79584a"
+                        :rules="[
+                          () => validPteroId() || $t('Pterodactyl.ServerIdHint')
+                        ]"
+                      />
+                    </v-col>
+                    <v-col cols="12" md="8">
+                      <v-text-field
+                        v-model.trim="ptero.api_key"
+                        :label="$t('Pterodactyl.ApiKey')"
+                        :hint="$t('Pterodactyl.ApiKeyHint')"
+                        persistent-hint
+                        :placeholder="
+                          ptero.api_key_set ? $t('Pterodactyl.KeepPlaceholder') : 'ptlc_...'
+                        "
+                        :append-icon="showPteroKey ? 'mdi-eye' : 'mdi-eye-off'"
+                        :type="showPteroKey ? 'text' : 'password'"
+                        autocomplete="new-password"
+                        @click:append="showPteroKey = !showPteroKey"
+                        :rules="[
+                          () =>
+                            ptero.api_key_set ||
+                            !!ptero.api_key ||
+                            $t('misc.Required')
+                        ]"
+                      />
+                    </v-col>
+                    <v-col cols="12" md="4">
+                      <v-text-field
+                        v-model.number="ptero.shutdown_delay"
+                        type="number"
+                        :label="$t('Pterodactyl.ShutdownDelay')"
+                        :hint="$t('Pterodactyl.ShutdownDelayHint')"
+                        persistent-hint
+                        :rules="[
+                          () =>
+                            (Number.isInteger(ptero.shutdown_delay) &&
+                              ptero.shutdown_delay >= 0 &&
+                              ptero.shutdown_delay <= 3600) ||
+                            '0 - 3600'
+                        ]"
+                      />
+                    </v-col>
+                    <v-col cols="12" v-if="serverInfo.id != null">
+                      <v-btn
+                        small
+                        outlined
+                        color="primary"
+                        :loading="pteroTesting"
+                        @click="testPterodactyl()"
+                      >
+                        <v-icon left small>mdi-connection</v-icon>
+                        {{ $t("Pterodactyl.Test") }}
+                      </v-btn>
+                      <span
+                        v-if="pteroTestResult"
+                        class="ml-3"
+                        :class="pteroTestResult.ok ? 'success--text' : 'error--text'"
+                      >
+                        {{ pteroTestResult.text }}
+                      </span>
+                    </v-col>
+                  </template>
+                </v-row>
               </v-container>
             </v-card-text>
           </v-form>
@@ -181,13 +271,96 @@ export default {
       response: "",
       responseSheet: false,
       serverLoading: false,
-      flags: []
+      flags: [],
+      ptero: this.emptyPtero(),
+      pteroLoading: false,
+      pteroTesting: false,
+      pteroTestResult: null,
+      showPteroKey: false
     };
   },
   created() {
     this.flags = this.GetFlags();
   },
+  watch: {
+    value(open) {
+      if (open) this.loadPterodactyl();
+    }
+  },
   methods: {
+    emptyPtero() {
+      return {
+        enabled: false,
+        wasEnabled: false,
+        panel_url: "",
+        server_id: "",
+        api_key: "",
+        api_key_set: false,
+        shutdown_delay: 150
+      };
+    },
+    validPanelUrl() {
+      return /^https?:\/\/\S+$/i.test(this.ptero.panel_url || "");
+    },
+    validPteroId() {
+      return /^[0-9a-f]{8}(-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})?$/i.test(
+        this.ptero.server_id || ""
+      );
+    },
+    pteroPayload() {
+      return {
+        panel_url: this.ptero.panel_url,
+        server_id: this.ptero.server_id,
+        api_key: this.ptero.api_key,
+        shutdown_delay: this.ptero.shutdown_delay
+      };
+    },
+    async loadPterodactyl() {
+      this.ptero = this.emptyPtero();
+      this.pteroTestResult = null;
+      this.showPteroKey = false;
+      if (this.serverInfo?.id == null) return;
+      this.pteroLoading = true;
+      const res = await this.GetServerPterodactyl(this.serverInfo.id);
+      this.pteroLoading = false;
+      if (!res) return;
+      this.ptero = {
+        enabled: !!res.enabled,
+        wasEnabled: !!res.enabled,
+        panel_url: res.panel_url || "",
+        server_id: res.server_id || "",
+        api_key: "",
+        api_key_set: !!res.api_key_set,
+        shutdown_delay:
+          res.shutdown_delay != null ? Number(res.shutdown_delay) : 150
+      };
+    },
+    async testPterodactyl() {
+      this.pteroTesting = true;
+      this.pteroTestResult = null;
+      const res = await this.TestServerPterodactyl(
+        this.serverInfo.id,
+        this.pteroPayload()
+      );
+      this.pteroTesting = false;
+      this.pteroTestResult = {
+        ok: res.ok,
+        text: res.ok
+          ? this.$t("Pterodactyl.Connected", { name: res.name, state: res.state })
+          : res.message
+      };
+    },
+    /** Saves (or removes) the Pterodactyl settings once the server itself is saved. Returns an error text or null. */
+    async savePterodactyl(serverId) {
+      if (serverId == null) return null;
+      let res;
+      if (this.ptero.enabled)
+        res = await this.SaveServerPterodactyl(serverId, this.pteroPayload());
+      else if (this.ptero.wasEnabled)
+        res = await this.SaveServerPterodactyl(serverId, { enabled: false });
+      else return null;
+      return res.ok ? null : `${this.$t("Pterodactyl.SaveError")} ${res.message}`;
+    },
     async saveServer() {
       let refreshGrid = true;
       if (this.$refs.serverForm.validate()) {
@@ -207,9 +380,12 @@ export default {
             gotv_port: this.serverInfo.gotv_port
           }
         ];
-        if (this.serverInfo.id == null)
-          serverRes = await this.InsertServer(serverObj);
-        else {
+        let serverId = this.serverInfo.id;
+        if (this.serverInfo.id == null) {
+          const inserted = await this.InsertServerWithId(serverObj);
+          serverRes = inserted.message;
+          serverId = inserted.id;
+        } else {
           serverObj[0].server_id = this.serverInfo.id;
           serverRes = await this.UpdateServer(serverObj);
         }
@@ -219,6 +395,10 @@ export default {
           this.response = this.$t("ServerCreate.MessageeEditSuccess");
           refreshGrid = false;
         } else this.response = serverRes;
+        const pteroError = await this.savePterodactyl(serverId);
+        if (pteroError) this.response = `${this.response} ${pteroError}`;
+        // The table shows which servers are managed by Pterodactyl.
+        if (this.ptero.enabled !== this.ptero.wasEnabled) refreshGrid = true;
         this.$emit("is-new-server", refreshGrid);
         this.responseSheet = true;
         this.show = false;
