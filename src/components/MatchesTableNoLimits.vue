@@ -48,6 +48,16 @@
         {{ item.team2_string }}
       </div>
     </template>
+    <template v-slot:item.match_status="{ item }">
+      {{ item.match_status }}
+      <div v-if="livePauseOf(item)">
+        <PauseBadge
+          :pause="livePauseOf(item)"
+          :team1="item.team1_string"
+          :team2="item.team2_string"
+        />
+      </div>
+    </template>
     <template v-slot:top>
       <div v-if="isMyMatches && isThereCancelledMatches">
         <v-toolbar flat>
@@ -64,7 +74,11 @@
 </template>
 
 <script>
+import PauseBadge from "./PauseBadge";
+import livePauses from "@/utils/livePauses";
 export default {
+  components: { PauseBadge },
+  mixins: [livePauses],
   props: {
     user: Object
   },

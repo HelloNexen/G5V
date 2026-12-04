@@ -67,6 +67,20 @@
       {{ matchInfo.team1_score }} {{ matchInfo.symbol }}
       {{ matchInfo.team2_score }}
     </div>
+    <v-row
+      v-if="matchInfo.pause && matchInfo.end_time == null"
+      justify="center"
+      class="my-1"
+    >
+      <v-col cols="12" md="8" lg="6" class="text-center py-1">
+        <PauseBadge
+          large
+          :pause="matchInfo.pause"
+          :team1="matchInfo.team1_name"
+          :team2="matchInfo.team2_name"
+        />
+      </v-col>
+    </v-row>
     <div class="start-date text-subtitle-2" align="center">
       {{ $t("Match.StartTime") }} {{ matchInfo.start_time }}
     </div>
@@ -131,9 +145,11 @@
 
 <script>
 import AdminButton from "./MatchAdminButton";
+import PauseBadge from "./PauseBadge";
 export default {
   components: {
-    AdminButton
+    AdminButton,
+    PauseBadge
   },
   props: {
     match_id: Number,
@@ -178,7 +194,8 @@ export default {
         cancelled: 0,
         forfeit: 0,
         id: -1,
-        user_id: -1
+        user_id: -1,
+        pause: null
       },
       serverInfo: {
         ip_string: "",
@@ -253,6 +270,7 @@ export default {
         this.matchInfo.forfeit = serverResponse.forfeit;
         this.matchInfo.id = this.match_id;
         this.matchInfo.user_id = serverResponse.user_id;
+        this.matchInfo.pause = serverResponse.pause || null;
         if (serveRes) {
           this.serverInfo.ip_string = serveRes.ip_string;
           this.serverInfo.port = serveRes.port;
