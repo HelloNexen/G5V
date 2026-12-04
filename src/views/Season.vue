@@ -506,7 +506,11 @@ export default {
       this.creating = false;
       if (res && res.id != null) {
         this.createDialog = false;
-        this.$router.push({ name: "Match", params: { id: res.id } });
+        this.$router.push({
+          name: "Match",
+          params: { id: res.id },
+          query: res.pterodactyl_starting ? { ptero: 1 } : {}
+        });
       } else if (res && res.code === "SERVER_IN_USE") {
         // Another admin took the server since the dialog was opened: refresh the list.
         this.createError = this.$t("CreateMatch.ServerTaken");

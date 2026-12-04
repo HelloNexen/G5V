@@ -45,6 +45,20 @@
           v-if="item.rcon_password != null"
         />
       </template>
+      <template v-slot:item.display_name="{ item }">
+        {{ item.display_name }}
+        <v-chip
+          v-if="item.pterodactyl == 1"
+          x-small
+          label
+          color="indigo"
+          text-color="white"
+          class="ml-1"
+        >
+          <v-icon x-small left>mdi-power</v-icon>
+          {{ $t("Pterodactyl.Chip") }}
+        </v-chip>
+      </template>
       <template v-slot:item.name="{ item }">
         <router-link :to="{ path: '/user/' + item.user_id }">
           {{ item.name }}
