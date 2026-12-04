@@ -548,6 +548,19 @@ export default {
       }
       return message;
     },
+    // Pause state of the live matches, keyed by match id ({} on error).
+    async GetLivePauses() {
+      try {
+        const res = await this.axioCall.get(
+          `${process.env?.VUE_APP_G5V_API_URL || "/api"}/matches/live/pauses`
+        );
+        const pauses = {};
+        (res.data.pauses || []).forEach(p => (pauses[p.match_id] = p));
+        return pauses;
+      } catch (error) {
+        return {};
+      }
+    },
     async InsertMatch(matchInfo) {
       let res;
       let message;
