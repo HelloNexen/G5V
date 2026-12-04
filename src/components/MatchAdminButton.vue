@@ -310,10 +310,8 @@
                 <v-col cols="12">
                   <v-select
                     v-model="selectedBackup"
-                    :items="backups"
-                    :rules="[v => !!v || $t('misc.Required')]"
+                    :items="serverChangeBackups"
                     :label="$t('MatchAdmin.Backup')"
-                    required
                     ref="currentBackup"
                   />
                 </v-col>
@@ -390,6 +388,16 @@ export default {
     }
   },
   computed: {
+    // Backups for a server change, newest first, and the choice of loading the match from the start ("").
+    serverChangeBackups() {
+      const files = [...(this.backups || [])]
+        .filter(b => typeof b === "string")
+        .sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
+      return [
+        { text: this.$t("MatchAdmin.ServerChangeNoBackup"), value: "" },
+        ...files.map(f => ({ text: f, value: f }))
+      ];
+    },
     items() {
       return [
         {
@@ -461,7 +469,9 @@ export default {
                 });
                 this.servers = res;
                 res = await this.GetRemoteBackups(this.matchInfo.id);
-                if (res.response) this.backups = res.response;
+                this.backups = Array.isArray(res.response) ? res.response : [];
+                // The newest backup by default.
+                this.selectedBackup = this.serverChangeBackups[1]?.value || "";
               } else {
                 this.response = res.message;
                 this.responseSheet = true;
@@ -550,7 +560,9 @@ export default {
                 });
                 this.servers = res;
                 res = await this.GetRemoteBackups(this.matchInfo.id);
-                if (res.response) this.backups = res.response;
+                this.backups = Array.isArray(res.response) ? res.response : [];
+                // The newest backup by default.
+                this.selectedBackup = this.serverChangeBackups[1]?.value || "";
               } else {
                 this.response = res.message;
                 this.responseSheet = true;
@@ -664,20 +676,16 @@ export default {
     async sendServerChange() {
       if (this.$refs.serverForm.validate()) {
         this.isLoading = true;
-        let serverRes;
+        // One request: the API ends the match on the current server, releases it and restores the chosen backup
+        // (or loads the match) on the new one, starting it first if it is a Pterodactyl server.
         let matchObject = [
           {
             match_id: this.matchInfo.id,
-            server_id: this.selectedServer
-          }
-        ];
-        let backupObject = [
-          {
             server_id: this.selectedServer,
-            backup_file: this.selectedBackup
+            backup_file: this.selectedBackup || undefined
           }
         ];
-        serverRes = await this.UpdateMatchInfo(matchObject);
+        const serverRes = await this.UpdateMatchInfo(matchObject);
         if (serverRes && serverRes.code === "SERVER_IN_USE") {
           // Another admin took that server since the list was loaded: keep the match where it is.
           this.response = this.$t("CreateMatch.ServerTaken");
@@ -689,14 +697,9 @@ export default {
         this.response =
           serverRes.response == null ? serverRes.message : serverRes.response;
         this.serverChangeDialog = false;
-        serverRes = await this.RestoreFromRemoteBackup(
-          this.matchInfo.id,
-          backupObject
-        );
-        this.response +=
-          serverRes.response == null ? serverRes.message : serverRes.response;
         this.isLoading = false;
         this.responseSheet = true;
+        this.$emit("force-the-reload");
       }
     },
     async sendRestartMatch() {
