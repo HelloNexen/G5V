@@ -1,6 +1,7 @@
 <template>
   <v-container fluid>
     <v-data-table
+      :search="search"
       item-key="id"
       class="elevation-1"
       :loading="isLoading"
@@ -14,6 +15,7 @@
         <v-toolbar flat>
           {{ $t("MyServers.Title") }}
           <v-spacer />
+          <TableSearch v-model="search" class="mr-4" />
           <v-btn
             color="secondary"
             @click="allServers = !allServers"
@@ -150,6 +152,7 @@
 </template>
 
 <script>
+import TableSearch from "./TableSearch";
 import ServerDialog from "./ServerDialog";
 export default {
   props: {
@@ -157,10 +160,12 @@ export default {
   },
   name: "ServersTable",
   components: {
+    TableSearch,
     ServerDialog
   },
   data() {
     return {
+      search: "",
       //selectedHeaders: [],
       servers: [],
       isLoading: true,
@@ -307,12 +312,28 @@ export default {
           season.isLoading = false;
           this.servers.push(season);
         });
+        this.openRequestedServer();
       } catch (error) {
         console.log(error);
       } finally {
         this.isLoading = false;
       }
       return;
+    },
+    // /servers?edit=<id> (links from Pterodactyl management) opens the server's dialog once.
+    openRequestedServer() {
+      const id = Number(this.$route.query.edit);
+      if (!id) return;
+      const server = this.servers.find(s => s.id === id);
+      if (
+        server &&
+        this.user?.id != null &&
+        (this.IsAnyAdmin(this.user) || server.user_id == this.user.id)
+      )
+        this.editSelectedServer(server);
+      const query = { ...this.$route.query };
+      delete query.edit;
+      this.$router.replace({ query }).catch(() => {});
     },
     deleteSelectedServer(item) {
       if (item != null) {

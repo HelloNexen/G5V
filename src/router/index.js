@@ -147,6 +147,22 @@ const routes = [
       import(/* webpackChunkName: "Roles" */ "../views/Roles.vue")
   },
   {
+    path: "/teamspeak-management",
+    name: "TeamSpeakManagement",
+    component: () =>
+      import(
+        /* webpackChunkName: "TeamSpeakManagement" */ "../views/TeamSpeakManagement.vue"
+      )
+  },
+  {
+    path: "/pterodactyl-management",
+    name: "PterodactylManagement",
+    component: () =>
+      import(
+        /* webpackChunkName: "PterodactylManagement" */ "../views/PterodactylManagement.vue"
+      )
+  },
+  {
     path: "/leaderboard",
     name: "Leaderboard",
     // route level code-splitting

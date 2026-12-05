@@ -59,31 +59,36 @@
       </div>
     </template>
     <template v-slot:top>
-      <div v-if="isMyMatches && isThereCancelledMatches">
-        <v-toolbar flat>
-          <v-toolbar-title>
-            <v-btn primary @click="deleteCancelled" :loading="deletePending">
-              {{ $t("Matches.DeleteButton") }}
-            </v-btn>
-          </v-toolbar-title>
-        </v-toolbar>
-      </div>
-      <div v-else />
+      <v-toolbar flat>
+        <v-btn
+          v-if="isMyMatches && isThereCancelledMatches"
+          primary
+          @click="deleteCancelled"
+          :loading="deletePending"
+        >
+          {{ $t("Matches.DeleteButton") }}
+        </v-btn>
+        <v-spacer />
+        <TableSearch v-model="search" />
+      </v-toolbar>
     </template>
   </v-data-table>
 </template>
 
 <script>
+import TableSearch from "./TableSearch";
+import { filterBySearch } from "@/utils/tableSearch";
 import PauseBadge from "./PauseBadge";
 import livePauses from "@/utils/livePauses";
 export default {
-  components: { PauseBadge },
+  components: { PauseBadge, TableSearch },
   mixins: [livePauses],
   props: {
     user: Object
   },
   data() {
     return {
+      search: "",
       matches: [],
       isLoading: true,
       isThereCancelledMatches: false,
@@ -130,6 +135,15 @@ export default {
         await this.pageUpdate();
       },
       deep: true
+    },
+    // The list is paged here: searched again from the first page, once typing stops.
+    search() {
+      clearTimeout(this.searchTimer);
+      this.searchTimer = setTimeout(() => {
+        if (this.options.page !== 1)
+          this.options = { ...this.options, page: 1 };
+        else this.pageUpdate();
+      }, 300);
     }
   },
   methods: {
@@ -197,11 +211,19 @@ export default {
           }
         });
       }
+      // The status shown can be searched too: it is computed for all the matches, before filtering and paging.
+      count = filterBySearch(await this.pushMatchData(count), this.search, [
+        "id",
+        "team1_string",
+        "team2_string",
+        "match_status",
+        "owner"
+      ]);
       this.totalMatches = count.length;
       if (itemsPerPage > 0) {
         count = count.slice((page - 1) * itemsPerPage, page * itemsPerPage);
       }
-      this.matches = await this.pushMatchData(count);
+      this.matches = count;
       return;
     },
     async deleteCancelled() {

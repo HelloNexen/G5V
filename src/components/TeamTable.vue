@@ -1,5 +1,6 @@
 <template>
   <v-data-table
+    :search="search"
     :headers="userAuthHeaders"
     :items="teamAuth"
     sort-by="calories"
@@ -122,6 +123,7 @@
         <div v-else />
 
         <v-spacer></v-spacer>
+        <TableSearch v-model="search" class="mr-4" />
         <v-dialog v-model="dialog" max-width="500px">
           <template v-slot:activator="{ on, attrs }">
             <div
@@ -335,6 +337,7 @@
 </template>
 
 <script>
+import TableSearch from "./TableSearch";
 const dataURItoBlob = dataURI => {
   const bytes =
     dataURI.split(",")[0].indexOf("base64") >= 0
@@ -388,12 +391,17 @@ const file2Base64 = file => {
   });
 };
 export default {
+  components: { TableSearch },
   props: {
     user: Object,
-    newTeam: Boolean
+    newTeam: Boolean,
+    // Team creation: checks run before the team is created, and work done once it exists (before showing its page).
+    beforeCreate: Function,
+    afterCreate: Function
   },
   data() {
     return {
+      search: "",
       teamAuth: [],
       steamIdList: [],
       newAuth: {},
@@ -609,7 +617,10 @@ export default {
               logo_file: this.logoFile
             }
           ];
+          if (this.beforeCreate && !(await this.beforeCreate())) return;
           let newTeamId = await this.InsertTeamInfo(newTeam);
+          if (this.afterCreate && newTeamId?.id)
+            await this.afterCreate(newTeamId.id);
           this.$router.push({ name: `Team`, params: { id: newTeamId.id } });
         }
         this.dialog = false;
