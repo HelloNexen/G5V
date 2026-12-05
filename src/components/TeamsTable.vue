@@ -15,6 +15,7 @@
         <v-toolbar flat>
           {{ $t("Teams.Title") }}
           <v-spacer />
+          <TableSearch v-model="search" class="mr-4" />
           <v-btn
             color="secondary"
             @click="newImportDialog = true"
@@ -121,12 +122,16 @@
 </template>
 
 <script>
+import TableSearch from "./TableSearch";
+import { filterBySearch } from "@/utils/tableSearch";
 export default {
+  components: { TableSearch },
   props: {
     user: Object
   },
   data() {
     return {
+      search: "",
       teams: [],
       isLoading: true,
       newImportDialog: false,
@@ -154,6 +159,15 @@ export default {
         this.GetTeams();
       },
       deep: true
+    },
+    // The list is paged here: searched again from the first page, once typing stops.
+    search() {
+      clearTimeout(this.searchTimer);
+      this.searchTimer = setTimeout(() => {
+        if (this.options.page !== 1)
+          this.options = { ...this.options, page: 1 };
+        else this.GetTeams();
+      }, 300);
     }
   },
   computed: {
@@ -223,6 +237,13 @@ export default {
           team => team.public_team == 1 || team.user_id == this.user.id
         );
       }
+      count = filterBySearch(count, this.search, [
+        "id",
+        "name",
+        "tag",
+        "flag",
+        "owner"
+      ]);
       this.totalTeams = count.length;
       if (itemsPerPage > 0) {
         count = count.slice((page - 1) * itemsPerPage, page * itemsPerPage);

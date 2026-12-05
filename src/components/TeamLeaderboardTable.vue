@@ -1,6 +1,7 @@
 <template>
   <v-container class="TeamLeaderboard" fluid>
     <v-data-table
+      :search="search"
       item-key="index"
       class="elevation-1"
       :loading="isLoading"
@@ -14,6 +15,8 @@
       <template v-slot:top>
         <v-toolbar flat>
           {{ $t("Leaderboard.TTitle") }}
+          <v-spacer />
+          <TableSearch v-model="search" />
         </v-toolbar>
       </template>
     </v-data-table>
@@ -21,13 +24,16 @@
 </template>
 
 <script>
+import TableSearch from "./TableSearch";
 export default {
+  components: { TableSearch },
   name: "TeamLeaderboard",
   props: {
     seasonid: Number
   },
   data() {
     return {
+      search: "",
       teams: [],
       isLoading: true
     };

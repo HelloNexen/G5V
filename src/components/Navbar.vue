@@ -112,6 +112,16 @@
           <v-list-item v-if="user.super_admin" :to="'/roles'">
             <v-list-item-title>{{ $t("Navbar.Roles") }}</v-list-item-title>
           </v-list-item>
+          <v-list-item v-if="user.super_admin" :to="'/teamspeak-management'">
+            <v-list-item-title>
+              {{ $t("Navbar.TeamSpeakManagement") }}
+            </v-list-item-title>
+          </v-list-item>
+          <v-list-item v-if="user.super_admin" :to="'/pterodactyl-management'">
+            <v-list-item-title>
+              {{ $t("Navbar.PterodactylManagement") }}
+            </v-list-item-title>
+          </v-list-item>
         </v-list-item-group>
       </v-list>
     </v-navigation-drawer>

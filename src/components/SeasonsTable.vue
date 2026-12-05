@@ -1,6 +1,7 @@
 <template>
   <v-container fluid>
     <v-data-table
+      :search="search"
       item-key="id"
       class="elevation-1"
       :loading="isLoading"
@@ -15,6 +16,7 @@
         <v-toolbar flat>
           {{ $t("Seasons.Title") }}
           <v-spacer />
+          <TableSearch v-model="search" class="mr-4" />
           <v-btn
             color="primary"
             @click="newDialog = true"
@@ -575,12 +577,15 @@
 </template>
 
 <script>
+import TableSearch from "./TableSearch";
 export default {
+  components: { TableSearch },
   props: {
     user: Object
   },
   data() {
     return {
+      search: "",
       seasons: [],
       isLoading: true,
       deleteDialog: false,

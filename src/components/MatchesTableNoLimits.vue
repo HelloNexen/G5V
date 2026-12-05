@@ -1,5 +1,6 @@
 <template>
   <v-data-table
+    :search="search"
     item-key="name"
     class="elevation-1"
     :loading="isLoading"
@@ -59,31 +60,35 @@
       </div>
     </template>
     <template v-slot:top>
-      <div v-if="isMyMatches && isThereCancelledMatches">
-        <v-toolbar flat>
-          <v-toolbar-title>
-            <v-btn primary @click="deleteCancelled" :loading="deletePending">
-              {{ $t("Matches.DeleteButton") }}
-            </v-btn>
-          </v-toolbar-title>
-        </v-toolbar>
-      </div>
-      <div v-else />
+      <v-toolbar flat>
+        <v-btn
+          v-if="isMyMatches && isThereCancelledMatches"
+          primary
+          @click="deleteCancelled"
+          :loading="deletePending"
+        >
+          {{ $t("Matches.DeleteButton") }}
+        </v-btn>
+        <v-spacer />
+        <TableSearch v-model="search" />
+      </v-toolbar>
     </template>
   </v-data-table>
 </template>
 
 <script>
+import TableSearch from "./TableSearch";
 import PauseBadge from "./PauseBadge";
 import livePauses from "@/utils/livePauses";
 export default {
-  components: { PauseBadge },
+  components: { PauseBadge, TableSearch },
   mixins: [livePauses],
   props: {
     user: Object
   },
   data() {
     return {
+      search: "",
       matches: [],
       isLoading: true,
       deletePending: false,

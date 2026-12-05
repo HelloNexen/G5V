@@ -422,6 +422,125 @@ export default {
       }
       return message;
     },
+    // G5API call: { ok, status, ...data } or { ok: false, status, message, ...data } (e.g. conflict, suggestions).
+    async ApiCall(method, path, body) {
+      try {
+        const res = await this.axioCall.request({
+          method,
+          url: `${process.env?.VUE_APP_G5V_API_URL || "/api"}${path}`,
+          data: body
+        });
+        // Not logged in, the API redirects to the Steam login: the answer is then not JSON.
+        if (!res.data || typeof res.data !== "object") {
+          return { ok: false, status: 401, message: "Not logged in." };
+        }
+        return { ok: true, status: res.status, ...res.data };
+      } catch (error) {
+        const data = error.response?.data;
+        return {
+          ...(data && typeof data === "object" ? data : {}),
+          ok: false,
+          status: error.response?.status,
+          message: data?.message || String(error)
+        };
+      }
+    },
+    // TeamSpeak of a team, on a server of TeamSpeak management.
+    async GetTeamSpeak(teamId) {
+      return this.ApiCall("get", `/teams/${teamId}/teamspeak`);
+    },
+    async SaveTeamSpeak(teamId, settings) {
+      return this.ApiCall("put", `/teams/${teamId}/teamspeak`, settings);
+    },
+    async DeleteTeamSpeak(teamId) {
+      return this.ApiCall("delete", `/teams/${teamId}/teamspeak`);
+    },
+    async GetTeamSpeakClients(teamId) {
+      return this.ApiCall("get", `/teams/${teamId}/teamspeak/clients`);
+    },
+    async SetTeamSpeakClientRole(teamId, cldbid, role) {
+      return this.ApiCall(
+        "put",
+        `/teams/${teamId}/teamspeak/clients/${cldbid}`,
+        { role }
+      );
+    },
+    async GetTeamSpeakServerOptions() {
+      return this.ApiCall("get", "/teamspeak-servers/options");
+    },
+    // Channels of a TeamSpeak server of TeamSpeak management.
+    async GetTeamSpeakChannels(serverId) {
+      return this.ApiCall("post", "/teams/teamspeak/channels", {
+        server_id: serverId
+      });
+    },
+    // Creates a channel with the settings of a team's channel (7 clients at most, Opus Voice quality 10).
+    async CreateTeamSpeakChannel(serverId, name) {
+      return this.ApiCall("post", "/teams/teamspeak/channels/create", {
+        server_id: serverId,
+        name
+      });
+    },
+    // Gives a channel the settings of a team's channel.
+    async FixTeamSpeakChannel(serverId, cid) {
+      return this.ApiCall("post", `/teams/teamspeak/channels/${cid}/fix`, {
+        server_id: serverId
+      });
+    },
+    // The channel, and the team already using it if any (conflict).
+    async CheckTeamSpeakChannel(serverId, channelName, teamId) {
+      return this.ApiCall("post", "/teams/teamspeak/check", {
+        server_id: serverId,
+        channel_name: channelName,
+        team_id: teamId
+      });
+    },
+    // TeamSpeak management (super admins).
+    async GetTeamSpeakServers() {
+      return this.ApiCall("get", "/teamspeak-servers");
+    },
+    async SaveTeamSpeakServer(id, server) {
+      return id
+        ? this.ApiCall("put", `/teamspeak-servers/${id}`, server)
+        : this.ApiCall("post", "/teamspeak-servers", server);
+    },
+    async TestTeamSpeakServer(server) {
+      return this.ApiCall("post", "/teamspeak-servers/test", server);
+    },
+    async SetupTeamSpeakServer(id) {
+      return this.ApiCall("post", `/teamspeak-servers/${id}/setup`);
+    },
+    async DeleteTeamSpeakServer(id) {
+      return this.ApiCall("delete", `/teamspeak-servers/${id}`);
+    },
+    // Without id: the teams of every server.
+    async UnassignTeamSpeakTeams(id) {
+      return this.ApiCall(
+        "post",
+        id ? `/teamspeak-servers/${id}/unassign` : "/teamspeak-servers/unassign"
+      );
+    },
+    // Pterodactyl management (super admins), and the panels of the game servers.
+    async GetPterodactylPanels() {
+      return this.ApiCall("get", "/pterodactyl-panels");
+    },
+    async GetPterodactylPanelOptions() {
+      return this.ApiCall("get", "/pterodactyl-panels/options");
+    },
+    async GetPterodactylPanelServers(panelId) {
+      return this.ApiCall("get", `/pterodactyl-panels/${panelId}/servers`);
+    },
+    async SavePterodactylPanel(id, panel) {
+      return id
+        ? this.ApiCall("put", `/pterodactyl-panels/${id}`, panel)
+        : this.ApiCall("post", "/pterodactyl-panels", panel);
+    },
+    async TestPterodactylPanel(panel) {
+      return this.ApiCall("post", "/pterodactyl-panels/test", panel);
+    },
+    async DeletePterodactylPanel(id) {
+      return this.ApiCall("delete", `/pterodactyl-panels/${id}`);
+    },
     // END TEAM CALLS
     // BEGIN MATCH CALLS
     async GetMatchData(matchid) {
@@ -754,39 +873,19 @@ export default {
       return message;
     },
     async GetServerPterodactyl(serverId) {
-      try {
-        const res = await this.axioCall.get(
-          `${process.env?.VUE_APP_G5V_API_URL ||
-            "/api"}/servers/${serverId}/pterodactyl`
-        );
-        return res.data;
-      } catch (error) {
-        return null;
-      }
+      const res = await this.ApiCall("get", `/servers/${serverId}/pterodactyl`);
+      return res.ok ? res : null;
     },
+    // { ok, ... } or { ok: false, message, conflict } when the panel server is used by another game server.
     async SaveServerPterodactyl(serverId, settings) {
-      try {
-        const res = await this.axioCall.put(
-          `${process.env?.VUE_APP_G5V_API_URL ||
-            "/api"}/servers/${serverId}/pterodactyl`,
-          settings
-        );
-        return { ok: true, ...res.data };
-      } catch (error) {
-        return { ok: false, message: error.response?.data?.message || String(error) };
-      }
+      return this.ApiCall("put", `/servers/${serverId}/pterodactyl`, settings);
     },
     async TestServerPterodactyl(serverId, settings) {
-      try {
-        const res = await this.axioCall.post(
-          `${process.env?.VUE_APP_G5V_API_URL ||
-            "/api"}/servers/${serverId}/pterodactyl/test`,
-          settings
-        );
-        return { ok: true, ...res.data };
-      } catch (error) {
-        return { ok: false, message: error.response?.data?.message || String(error) };
-      }
+      return this.ApiCall(
+        "post",
+        `/servers/${serverId}/pterodactyl/test`,
+        settings
+      );
     },
     // END SERVER CALLS
     // BEGIN SEASON CALLS

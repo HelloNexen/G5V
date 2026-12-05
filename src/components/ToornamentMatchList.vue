@@ -4,6 +4,7 @@
       {{ error }}
     </v-alert>
     <v-data-table
+      :search="search"
       :headers="headers"
       :items="matches"
       :loading="loading"
@@ -18,6 +19,12 @@
       :class="{ 'clickable-rows': mode !== 'to_launch' }"
       class="elevation-1"
     >
+      <template v-slot:top>
+        <v-toolbar flat dense>
+          <v-spacer />
+          <TableSearch v-model="search" />
+        </v-toolbar>
+      </template>
       <template v-slot:item.round="{ item }">
         <div>{{ item.stage }}</div>
         <div class="text-caption">
@@ -103,7 +110,9 @@
     </v-data-table>
   </div>
 </template>
+import TableSearch from "./TableSearch";
 
+  components: { TableSearch },
 <script>
 export default {
   name: "ToornamentMatchList",
@@ -117,7 +126,7 @@ export default {
     preparingId: { type: String, default: null }
   },
   data() {
-    return { expanded: [], games: {} };
+    return { expanded: [], games: {}, search: "" };
   },
   computed: {
     headers() {
