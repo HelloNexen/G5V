@@ -445,6 +445,13 @@ export default {
         };
       }
     },
+    // Super admins: a finished match and everything linked to it (stats, demos, backups).
+    async DeleteFinishedMatch(matchId) {
+      return this.ApiCall("delete", `/matches/${matchId}`);
+    },
+    async UnlinkMatchFromToornament(matchId) {
+      return this.ApiCall("post", `/matches/${matchId}/toornament/unlink`);
+    },
     // TeamSpeak of a team, on a server of TeamSpeak management.
     async GetTeamSpeak(teamId) {
       return this.ApiCall("get", `/teams/${teamId}/teamspeak`);

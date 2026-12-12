@@ -6,8 +6,19 @@
         :user="user"
         @force-the-reload="getMatchInfo()"
       />
+      <MatchManageButtons
+        :matchInfo="matchInfo"
+        :user="user"
+        @changed="getMatchInfo()"
+      />
     </v-flex>
-    <v-flex v-else />
+    <v-flex class="text-right" v-else>
+      <MatchManageButtons
+        :matchInfo="matchInfo"
+        :user="user"
+        @changed="getMatchInfo()"
+      />
+    </v-flex>
     <div class="text-h4 names" align="center">
       <router-link
         v-if="matchInfo.team1.id != 0"
@@ -145,10 +156,12 @@
 
 <script>
 import AdminButton from "./MatchAdminButton";
+import MatchManageButtons from "./MatchManageButtons";
 import PauseBadge from "./PauseBadge";
 export default {
   components: {
     AdminButton,
+    MatchManageButtons,
     PauseBadge
   },
   props: {
@@ -195,7 +208,8 @@ export default {
         forfeit: 0,
         id: -1,
         user_id: -1,
-        pause: null
+        pause: null,
+        toornament_match_id: null
       },
       serverInfo: {
         ip_string: "",
@@ -271,6 +285,8 @@ export default {
         this.matchInfo.id = this.match_id;
         this.matchInfo.user_id = serverResponse.user_id;
         this.matchInfo.pause = serverResponse.pause || null;
+        this.matchInfo.toornament_match_id =
+          serverResponse.toornament_match_id || null;
         if (serveRes) {
           this.serverInfo.ip_string = serveRes.ip_string;
           this.serverInfo.port = serveRes.port;
