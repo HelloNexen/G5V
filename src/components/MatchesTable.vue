@@ -69,6 +69,18 @@
           {{ $t("Matches.DeleteButton") }}
         </v-btn>
         <v-spacer />
+        <!-- Quick filter: only the matches in progress (status "Live"). -->
+        <v-chip
+          class="mr-4"
+          filter
+          color="red"
+          :outlined="!liveOnly"
+          :text-color="liveOnly ? 'white' : 'red'"
+          :input-value="liveOnly"
+          @click="liveOnly = !liveOnly"
+        >
+          {{ $t("Matches.LiveOnly") }} ({{ liveCount }})
+        </v-chip>
         <TableSearch v-model="search" />
       </v-toolbar>
     </template>
@@ -89,6 +101,8 @@ export default {
   data() {
     return {
       search: "",
+      liveOnly: false,
+      liveCount: 0,
       matches: [],
       isLoading: true,
       isThereCancelledMatches: false,
@@ -144,6 +158,11 @@ export default {
           this.options = { ...this.options, page: 1 };
         else this.pageUpdate();
       }, 300);
+    },
+    // Same as the search: back to the first page.
+    liveOnly() {
+      if (this.options.page !== 1) this.options = { ...this.options, page: 1 };
+      else this.pageUpdate();
     }
   },
   methods: {
@@ -163,11 +182,12 @@ export default {
           team1Score = match.team1_score == undefined ? 0 : match.team1_score;
           team2Score = match.team2_score == undefined ? 0 : match.team2_score;
         }
-        if (
+        // In progress: started, not finished and not cancelled.
+        match.is_live =
           match.end_time == null &&
           (match.cancelled == 0 || match.cancelled == null) &&
-          match.start_time != null
-        ) {
+          match.start_time != null;
+        if (match.is_live) {
           matchString = `Live, ${team1Score}:${team2Score} vs ${match.team2_string}`;
         } else if (team1Score < team2Score) {
           matchString = `Lost, ${team1Score}:${team2Score} vs ${match.team2_string}`;
@@ -219,6 +239,9 @@ export default {
         "match_status",
         "owner"
       ]);
+      // Number shown on the "in progress" chip: the live matches among those the search keeps.
+      this.liveCount = count.filter(match => match.is_live).length;
+      if (this.liveOnly) count = count.filter(match => match.is_live);
       this.totalMatches = count.length;
       if (itemsPerPage > 0) {
         count = count.slice((page - 1) * itemsPerPage, page * itemsPerPage);

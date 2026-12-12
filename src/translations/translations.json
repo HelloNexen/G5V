@@ -217,7 +217,8 @@
       "Server": "Server",
       "Owner": "Owner",
       "DeleteButton": "Delete My Cancelled Matches",
-      "Versus": "vs"
+      "Versus": "vs",
+      "LiveOnly": "Live only"
     },
     "Metrics": {
       "Get5Metrics": "Get5 Metrics",
@@ -599,7 +600,8 @@
       "Server": "Сервер",
       "Owner": "Владелец",
       "DeleteButton": "Удалить мои отмененные матчи",
-      "Versus": "против"
+      "Versus": "против",
+      "LiveOnly": "Только текущие"
     },
     "Metrics": {
       "Get5Metrics": "Метрики Get5",
@@ -995,7 +997,8 @@
       "Server": "Serveur",
       "Owner": "Propriétaire",
       "DeleteButton": "Supprimer mes matchs annulés",
-      "Versus": "vs"
+      "Versus": "vs",
+      "LiveOnly": "En cours"
     },
     "Metrics": {
       "Get5Metrics": "Get5 Metrics",
@@ -1373,7 +1376,8 @@
       "Server": "サーバ",
       "Owner": "オーナー",
       "DeleteButton": "キャンセルされたマッチを削除する",
-      "Versus": "対"
+      "Versus": "対",
+      "LiveOnly": "進行中のみ"
     },
     "Metrics": {
       "Get5Metrics": "Get5 メトリクス",
