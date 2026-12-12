@@ -390,12 +390,9 @@ export default {
   computed: {
     // Backups for a server change, newest first, and the choice of loading the match from the start ("").
     serverChangeBackups() {
-      const files = [...(this.backups || [])]
-        .filter(b => typeof b === "string")
-        .sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
       return [
         { text: this.$t("MatchAdmin.ServerChangeNoBackup"), value: "" },
-        ...files.map(f => ({ text: f, value: f }))
+        ...this.backups
       ];
     },
     items() {
@@ -469,7 +466,7 @@ export default {
                 });
                 this.servers = res;
                 res = await this.GetRemoteBackups(this.matchInfo.id);
-                this.backups = Array.isArray(res.response) ? res.response : [];
+                this.backups = res.response ? this.toBackupItems(res) : [];
                 // The newest backup by default.
                 this.selectedBackup = this.serverChangeBackups[1]?.value || "";
               } else {
@@ -560,7 +557,7 @@ export default {
                 });
                 this.servers = res;
                 res = await this.GetRemoteBackups(this.matchInfo.id);
-                this.backups = Array.isArray(res.response) ? res.response : [];
+                this.backups = res.response ? this.toBackupItems(res) : [];
                 // The newest backup by default.
                 this.selectedBackup = this.serverChangeBackups[1]?.value || "";
               } else {
@@ -576,16 +573,41 @@ export default {
     }
   },
   methods: {
-    /** Backup choices: the listed line as text, only its file name as value. */
+    /**
+     * Backup choices, newest first, worded the same for the restore and the server change: "Map 1 - de_inferno - Round 4
+     * (2 - 1) - 14:52". Only the file name is sent.
+     */
     toBackupItems(res) {
       if (Array.isArray(res.backups))
-        return res.backups.map(b => ({ text: b.label, value: b.file }));
-      // Older API: fall back to the raw lines, keeping only the file name.
-      return String(res.response)
-        .split("\n")
-        .map(line => line.trim())
+        return res.backups.map(b => ({
+          text: this.backupText(b),
+          value: b.file
+        }));
+      // Older API: the raw lines or file names, keeping only the file name.
+      const lines = Array.isArray(res.response)
+        ? res.response
+        : String(res.response).split("\n");
+      return lines
+        .map(line => String(line).trim())
         .filter(line => /^[\w.-]+\.(json|cfg)(\s|$)/i.test(line))
         .map(line => ({ text: line, value: line.split(/\s+/)[0] }));
+    },
+    backupText(backup) {
+      if (backup.map_number == null || backup.round == null)
+        return backup.label || backup.file;
+      const parts = [
+        this.$t("MatchAdmin.BackupMap", { map: backup.map_number + 1 })
+      ];
+      if (backup.map_name) parts.push(backup.map_name);
+      let round = this.$t("MatchAdmin.BackupRound", {
+        round: backup.round + 1
+      });
+      if (backup.team1_score != null && backup.team2_score != null)
+        round += ` (${backup.team1_score} - ${backup.team2_score})`;
+      parts.push(round);
+      const time = /(\d{2}:\d{2})/.exec(backup.saved_at || "");
+      if (time) parts.push(time[1]);
+      return parts.join(" - ");
     },
     async cancelCurrentMatch() {
       this.isLoading = true;

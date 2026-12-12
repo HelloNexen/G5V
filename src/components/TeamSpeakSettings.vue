@@ -329,7 +329,7 @@ export default {
       switch (this.config?.comms_state) {
         case "all_muted":
           return "red";
-        case "coach_only":
+        case "with_coach":
           return "deep-purple";
         case "live":
           return "green";
